@@ -1,4 +1,4 @@
-var C = "dv1";
+﻿var C = "dv2";
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(C).then(function(c){
     return c.addAll(["./phone.html", "./manifest.json", "./icon256.png", "./icon512.png"]);
