@@ -1,6 +1,10 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="mobile-web-app-capable" content="yes">
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -325,6 +329,10 @@ letter-spacing:.2em;color:var(--dim);line-height:1.6}
 <button id="recenter" type="button">Recenter</button>
 <input id="qsearch" type="search" placeholder="Search" autocomplete="off">
 <header>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="mobile-web-app-capable" content="yes">
+
   <h1>Dreamvault</h1>
   <button class="tab on" data-v="tree">Tree</button>
   <button class="tab" data-v="map">Map</button>
@@ -4353,10 +4361,17 @@ body.phone #pempty{padding:16px 14px;font:10px system-ui;color:#3f3f3f;text-alig
 (function(){
   if(!/^https?:/.test(location.protocol)) return;
   var OWNER="crismenjivar702-sketch", REPO="dreamvault", FILE="vault.json", BR="main";
-  var TOK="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";
+    var TOK=localStorage.getItem("ghtok")||"";
+  function hd(){ return {"Authorization":"Bearer "+TOK,"Accept":"application/vnd.github+json"}; }
+  function askTok(){
+    if(sessionStorage.getItem("askedtok")) return;
+    sessionStorage.setItem("askedtok","1");
+    var t=prompt("Paste a GitHub token so this device can save.\nCreate one at github.com/settings/tokens (classic, repo scope), then paste it here.");
+    if(t){ TOK=t.trim(); localStorage.setItem("ghtok",TOK); }
+  }
   var RAW="https://raw.githubusercontent.com/"+OWNER+"/"+REPO+"/"+BR+"/"+FILE;
   var API="https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/"+FILE;
-  var H={"Authorization":"Bearer "+TOK,"Accept":"application/vnd.github+json"};
+  
   var KEYS=["bubnodes","cash","bank","notes","scratch","bubmeta"];
   var ts={}, last={};
   KEYS.forEach(function(k){ ts[k]=0; last[k]=localStorage.getItem(k); });
@@ -4364,7 +4379,7 @@ body.phone #pempty{padding:16px 14px;font:10px system-ui;color:#3f3f3f;text-alig
   function dirty(){ return KEYS.some(function(k){ return localStorage.getItem(k)!==last[k]; }); }
   function stamp(){ var d=snap(), n=Date.now(); KEYS.forEach(function(k){ if(d[k]!==last[k]){ ts[k]=n; last[k]=d[k]; } }); }
   function b64(s){ return btoa(unescape(encodeURIComponent(s))); }
-  function getSha(){ return fetch(API+"?t="+Date.now(),{headers:H,cache:"no-store"})
+  function getSha(){ return fetch(API+"?t="+Date.now(),{headers:hd(),cache:"no-store"})
     .then(function(r){ return r.ok?r.json():null; })
     .then(function(j){ return j&&j.sha; }).catch(function(){ return null; }); }
   function readRemote(){ return fetch(RAW+"?t="+Date.now(),{cache:"no-store"})
@@ -4372,9 +4387,9 @@ body.phone #pempty{padding:16px 14px;font:10px system-ui;color:#3f3f3f;text-alig
     .then(function(t){ if(!t) return null; try{ var j=JSON.parse(t); return (j&&j.data)?j:null; }catch(e){ return null; } })
     .catch(function(){ return null; }); }
   function put(sha, body, tries){
-    return fetch(API,{method:"PUT",headers:Object.assign({"content-type":"application/json"},H),
+    return fetch(API,{method:"PUT",headers:Object.assign({"content-type":"application/json"},hd()),
       body:JSON.stringify({message:"sync "+new Date().toISOString(),content:b64(body),sha:sha,branch:BR})})
-      .then(function(r){ if(r.status===409&&tries>0){ return getSha().then(function(s){ return s?put(s,body,tries-1):r; }); } return r; })
+      .then(function(r){ if(r.status===401){localStorage.removeItem("ghtok");TOK="";askTok();return r;} if(r.status===409&&tries>0){ return getSha().then(function(s){ return s?put(s,body,tries-1):r; }); } return r; })
       .catch(function(){ return null; });
   }
   function pull(first){
@@ -4405,11 +4420,13 @@ body.phone #pempty{padding:16px 14px;font:10px system-ui;color:#3f3f3f;text-alig
       });
     }).catch(function(){});
   }
+  if(!TOK) askTok();
   setInterval(push,2000);
   setInterval(function(){ pull(false); },12000);
   setTimeout(function(){ pull(true); },400);
 })();
-</script></body>
+</script><script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js');});}</script>
+</body>
 </html>
 
 
