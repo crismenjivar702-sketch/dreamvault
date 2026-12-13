@@ -4374,10 +4374,12 @@ body.phone #pempty{padding:16px 14px;font:10px system-ui;color:#3f3f3f;text-alig
   
   var KEYS=["bubnodes","cash","bank","notes","scratch","bubmeta"];
   var ts={}, last={};
-  KEYS.forEach(function(k){ ts[k]=0; last[k]=localStorage.getItem(k); });
+  try{ var _s=JSON.parse(localStorage.getItem("gts")||"{}"); KEYS.forEach(function(k){ ts[k]=_s[k]||0; }); }catch(e){ KEYS.forEach(function(k){ ts[k]=0; }); }
+  KEYS.forEach(function(k){ last[k]=localStorage.getItem(k); });
+  function saveTs(){ try{ localStorage.setItem("gts", JSON.stringify(ts)); }catch(e){} }
   function snap(){ var d={}; KEYS.forEach(function(k){ d[k]=localStorage.getItem(k); }); return d; }
   function dirty(){ return KEYS.some(function(k){ return localStorage.getItem(k)!==last[k]; }); }
-  function stamp(){ var d=snap(), n=Date.now(); KEYS.forEach(function(k){ if(d[k]!==last[k]){ ts[k]=n; last[k]=d[k]; } }); }
+  function stamp(){ var d=snap(), n=Date.now(); KEYS.forEach(function(k){ if(d[k]!==last[k]){ ts[k]=n; last[k]=d[k]; } }); saveTs(); }
   function b64(s){ return btoa(unescape(encodeURIComponent(s))); }
   function getSha(){ return fetch(API+"?t="+Date.now(),{headers:hd(),cache:"no-store"})
     .then(function(r){ return r.ok?r.json():null; })
@@ -4401,7 +4403,7 @@ body.phone #pempty{padding:16px 14px;font:10px system-ui;color:#3f3f3f;text-alig
         var rt=(rem.ts&&rem.ts[k])||0;
         if(rt>ts[k] && rem.data[k]!=null){ localStorage.setItem(k,rem.data[k]); last[k]=rem.data[k]; ts[k]=rt; changed=true; }
       });
-      if(!changed) return;
+      if(changed) saveTs(); else return;
       if(first && !sessionStorage.getItem("synced")){ sessionStorage.setItem("synced","1"); location.reload(); return; }
       if(document.querySelector("#ned.on,#bdet.on,#asheet2[style*='block']")){ pendingReload=true; return; }
       location.reload();
@@ -4420,7 +4422,7 @@ body.phone #pempty{padding:16px 14px;font:10px system-ui;color:#3f3f3f;text-alig
           if(ts[k]>=rt){ out.ts[k]=ts[k]; out.data[k]=local[k]; }
           else { out.ts[k]=rt; out.data[k]=rem.data[k]; last[k]=rem.data[k]; ts[k]=rt; if(rem.data[k]!=null) localStorage.setItem(k,rem.data[k]); }
         });
-        return put(sha, JSON.stringify(out), 1);
+        saveTs(); return put(sha, JSON.stringify(out), 1);
       });
     }).catch(function(){});
   }
