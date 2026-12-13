@@ -4392,6 +4392,7 @@ body.phone #pempty{padding:16px 14px;font:10px system-ui;color:#3f3f3f;text-alig
       .then(function(r){ if(r.status===401){localStorage.removeItem("ghtok");TOK="";askTok();return r;} if(r.status===409&&tries>0){ return getSha().then(function(s){ return s?put(s,body,tries-1):r; }); } return r; })
       .catch(function(){ return null; });
   }
+  var pendingReload=false;
   function pull(first){
     readRemote().then(function(rem){
       if(!rem) return;
@@ -4400,7 +4401,10 @@ body.phone #pempty{padding:16px 14px;font:10px system-ui;color:#3f3f3f;text-alig
         var rt=(rem.ts&&rem.ts[k])||0;
         if(rt>ts[k] && rem.data[k]!=null){ localStorage.setItem(k,rem.data[k]); last[k]=rem.data[k]; ts[k]=rt; changed=true; }
       });
-      if(changed && first && !sessionStorage.getItem("synced")){ sessionStorage.setItem("synced","1"); location.reload(); }
+      if(!changed) return;
+      if(first && !sessionStorage.getItem("synced")){ sessionStorage.setItem("synced","1"); location.reload(); return; }
+      if(document.querySelector("#ned.on,#bdet.on,#asheet2[style*='block']")){ pendingReload=true; return; }
+      location.reload();
     });
   }
   function push(){
@@ -4423,6 +4427,7 @@ body.phone #pempty{padding:16px 14px;font:10px system-ui;color:#3f3f3f;text-alig
   if(!TOK) askTok();
   setInterval(push,2000);
   setInterval(function(){ pull(false); },12000);
+  setInterval(function(){ if(pendingReload && !document.querySelector("#ned.on,#bdet.on,#asheet2[style*='block']")) location.reload(); },1000);
   setTimeout(function(){ pull(true); },400);
 })();
 </script><script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js');});}</script>
